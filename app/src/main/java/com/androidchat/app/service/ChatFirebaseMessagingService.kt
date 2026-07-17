@@ -24,12 +24,10 @@ class ChatFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     override fun onNewToken(token: String) {
-        // Update token in Firestore when it rotates
-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        FirebaseFirestore.getInstance()
-            .collection("users")
-            .document(uid)
-            .update("fcmToken", token)
+        // Intentionally not stored. The legacy FCM push path was removed, so the token
+        // has no consumer, and the user document is readable by every signed-in user —
+        // publishing a push token there is a privacy/abuse risk for no benefit.
+        // Delivery is handled by MessageListenerService's Firestore listeners.
     }
 
     private fun showNotification(title: String, body: String) {

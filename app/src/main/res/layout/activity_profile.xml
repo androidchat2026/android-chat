@@ -143,6 +143,36 @@
                 android:layout_height="wrap_content"
                 android:text="@string/save" />
 
+            <!-- Fingerprint app lock (local only) -->
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/switchAppLock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="Lock app with fingerprint"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tvAppLockHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Require your fingerprint or screen lock to open the app."
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <!-- Account deletion (required by Google Play for apps with sign-in) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDeleteAccount"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="Delete My Account"
+                android:textColor="@color/error"
+                app:rippleColor="@color/error" />
+
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

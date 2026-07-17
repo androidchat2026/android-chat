@@ -10,7 +10,8 @@
     <!-- Toolbar -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="true">
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
@@ -30,75 +31,243 @@
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
         app:stackFromEnd="true" />
 
-    <!-- Recording indicator -->
-    <TextView
-        android:id="@+id/tvRecording"
-        android:layout_width="match_parent"
+    <!-- Jump to newest message — appears only when scrolled up -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabJumpToBottom"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@color/primary"
-        android:gravity="center"
-        android:padding="8dp"
-        android:text="@string/recording"
-        android:textColor="@color/white"
-        android:visibility="gone" />
+        android:layout_gravity="end"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="4dp"
+        android:contentDescription="Jump to newest message"
+        android:src="@android:drawable/arrow_down_float"
+        android:visibility="gone"
+        app:fabSize="mini"
+        app:tint="@color/white" />
 
-    <!-- Input bar -->
+    <!-- Reply preview — shown above the input when replying to a message -->
     <LinearLayout
+        android:id="@+id/layoutReplyPreview"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/surface"
-        android:elevation="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="8dp">
+        android:paddingStart="8dp"
+        android:paddingEnd="4dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:visibility="gone">
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/etMessage"
+        <View
+            android:layout_width="3dp"
+            android:layout_height="match_parent"
+            android:minHeight="34dp"
+            android:background="@color/primary" />
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:background="@drawable/bubble_received"
-            android:hint="@string/type_message"
-            android:inputType="textMultiLine|textCapSentences"
-            android:maxLines="5"
-            android:padding="10dp" />
+            android:orientation="vertical">
 
-        <!-- Send text button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSend"
-            style="@style/Widget.MaterialComponents.Button.Icon"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="4dp"
-            android:contentDescription="Send"
-            android:insetLeft="0dp"
-            android:insetTop="0dp"
-            android:insetRight="0dp"
-            android:insetBottom="0dp"
-            app:icon="@android:drawable/ic_menu_send"
-            app:iconGravity="textStart"
-            app:iconPadding="0dp" />
+            <TextView
+                android:id="@+id/tvReplyToSender"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-        <!-- Voice note button (hold to record) -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnVoice"
-            style="@style/Widget.MaterialComponents.Button.Icon"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="4dp"
-            android:backgroundTint="@color/accent"
-            android:contentDescription="@string/hold_to_record"
-            android:insetLeft="0dp"
-            android:insetTop="0dp"
-            android:insetRight="0dp"
-            android:insetBottom="0dp"
-            app:icon="@drawable/ic_mic"
-            app:iconGravity="textStart"
-            app:iconPadding="0dp" />
+            <TextView
+                android:id="@+id/tvReplyToText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
 
+        <ImageButton
+            android:id="@+id/btnCancelReply"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Cancel reply"
+            android:src="@android:drawable/ic_menu_close_clear_cancel" />
     </LinearLayout>
 
-    <!-- AdMob banner — bottom of chat screen -->
+    <!-- ── Input container: all three states live here ─────── -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface"
+        android:elevation="4dp">
+
+        <!-- STATE 1: normal input bar -->
+        <LinearLayout
+            android:id="@+id/layoutNormalInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="8dp">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etMessage"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bubble_received"
+                android:gravity="center_vertical"
+                android:hint="@string/type_message"
+                android:inputType="textMultiLine|textCapSentences"
+                android:maxLines="4"
+                android:minHeight="40dp"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:textSize="16sp" />
+
+            <!-- Attach photo button -->
+            <ImageButton
+                android:id="@+id/btnAttach"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Attach photo"
+                android:src="@android:drawable/ic_menu_gallery"
+                android:tint="@color/text_secondary" />
+
+            <!-- Send text button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSend"
+                style="@style/Widget.MaterialComponents.Button.Icon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="2dp"
+                android:contentDescription="Send"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                app:icon="@android:drawable/ic_menu_send"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp" />
+
+            <!-- Voice note button (hold to record, slide up to lock) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVoice"
+                style="@style/Widget.MaterialComponents.Button.Icon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="2dp"
+                android:backgroundTint="@color/accent"
+                android:contentDescription="@string/hold_to_record"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                app:icon="@drawable/ic_mic"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp" />
+        </LinearLayout>
+
+        <!-- STATE 2: recording in progress (hold without lock) -->
+        <LinearLayout
+            android:id="@+id/layoutRecordingBar"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="12dp"
+            android:visibility="gone">
+
+            <!-- Pulsing red dot -->
+            <View
+                android:id="@+id/viewRecordingDot"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:background="@color/error"
+                android:layout_marginEnd="8dp" />
+
+            <!-- Recording timer -->
+            <Chronometer
+                android:id="@+id/chronometerRecording"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:drawableEnd="@android:drawable/arrow_up_float"
+                android:gravity="end|center_vertical"
+                android:text="Slide up to lock"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- STATE 3: recording locked -->
+        <LinearLayout
+            android:id="@+id/layoutLockedRecording"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:visibility="gone">
+
+            <!-- Cancel / discard -->
+            <ImageButton
+                android:id="@+id/btnCancelRecording"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Cancel recording"
+                android:src="@android:drawable/ic_delete"
+                android:tint="@color/error" />
+
+            <!-- Timer -->
+            <Chronometer
+                android:id="@+id/chronometerLocked"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <!-- Send locked recording -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSendLockedRecording"
+                style="@style/Widget.MaterialComponents.Button.Icon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:backgroundTint="@color/primary"
+                android:contentDescription="Send voice note"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                app:icon="@android:drawable/ic_menu_send"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp" />
+        </LinearLayout>
+
+    </FrameLayout>
+
+    <!-- AdMob banner -->
     <FrameLayout
         android:id="@+id/adContainer"
         android:layout_width="match_parent"

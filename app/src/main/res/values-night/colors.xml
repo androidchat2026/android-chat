@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode: Serene Teal on deep neutral -->
+    <color name="primary">#1FB5A3</color>
+    <color name="primary_dark">#0E6B60</color>
+    <color name="accent">#1FB5A3</color>
+    <color name="background">#0D1211</color>
+    <color name="surface">#1A1F1E</color>
+    <color name="bubble_sent">#0E4038</color>
+    <color name="bubble_received">#2A2A2A</color>
+    <color name="text_primary">#F0F0F0</color>
+    <color name="text_secondary">#AAAAAA</color>
+    <color name="text_hint">#666666</color>
+    <color name="unread_badge">#1FB5A3</color>
+    <color name="voice_progress">#1FB5A3</color>
+    <color name="divider">#333333</color>
+    <color name="black">#F0F0F0</color>
+    <color name="white">#FFFFFF</color>
+    <color name="error">#FF5252</color>
+    <color name="online">#3DD07E</color>
+    <color name="tick_gray">#8A8A8A</color>
+    <color name="tick_blue">#34B7F1</color>
+</resources>

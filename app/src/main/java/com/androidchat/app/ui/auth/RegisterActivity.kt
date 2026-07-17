@@ -6,11 +6,11 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.androidchat.app.databinding.ActivityRegisterBinding
+import com.androidchat.app.utils.CryptoUtils
 import com.androidchat.app.utils.toast
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -77,15 +77,17 @@ class RegisterActivity : AppCompatActivity() {
                     UserProfileChangeRequest.Builder().setDisplayName(name).build()
                 ).await()
 
-                // 4. Save profile to Firestore
-                val fcmToken = runCatching { FirebaseMessaging.getInstance().token.await() }.getOrDefault("")
+                // 4. Save profile to Firestore.
+                // This document is readable by any signed-in user (needed for search and
+                // the People list), so it holds no private data: the email is stored only
+                // as a hash — enough for an exact-match lookup, useless for harvesting —
+                // and the fcmToken is not stored at all now the legacy push path is gone.
                 db.collection("users").document(createdUser.uid).set(
                     mapOf(
                         "uid"              to createdUser.uid,
                         "displayName"      to name,
                         "username"         to username,
-                        "email"            to email,
-                        "fcmToken"         to fcmToken,
+                        "emailHash"        to CryptoUtils.emailHash(email),
                         "isOnline"         to false,
                         "emailVerified"    to false,
                         "createdAt"        to System.currentTimeMillis()

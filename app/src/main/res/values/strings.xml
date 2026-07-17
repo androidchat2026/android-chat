@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Android Chat</string>
+    <string name="storage_notice_title">Your chats live on this phone</string>
+    <string name="storage_notice_body">For your privacy, messages are stored only on this device — not on our servers. That means:\n\n• Your history is private to this phone.\n• Use one device per account.\n• If you uninstall the app or switch phones, past messages won\'t follow you.</string>
     <string name="login">Login</string>
     <string name="register">Register</string>
     <string name="email">Email</string>
@@ -17,4 +19,5 @@
     <string name="profile">Profile</string>
     <string name="save">Save</string>
     <string name="logout">Logout</string>
+    <string name="foreground_service_description">Keeps a real-time connection to receive chat messages while the app is in the background.</string>
 </resources>

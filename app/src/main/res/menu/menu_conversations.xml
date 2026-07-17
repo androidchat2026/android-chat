@@ -3,14 +3,33 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/action_search"
+        android:title="Search Messages"
+        app:showAsAction="never" />
+
+    <!--
+      Shown as a labelled menu entry, not a toolbar icon. As an unlabelled
+      "person with flag" icon it was undiscoverable — users could not find
+      Profile, and therefore could not find Delete My Account inside it.
+    -->
+    <item
         android:id="@+id/action_profile"
-        android:icon="@android:drawable/ic_menu_myplaces"
         android:title="Profile"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_support"
         android:title="Support"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_blocked_users"
+        android:title="Blocked Users"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_dark_theme"
+        android:title="Toggle Dark Theme"
         app:showAsAction="never" />
 
     <item

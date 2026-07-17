@@ -11,7 +11,7 @@ class SupportActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySupportBinding
 
     companion object {
-        private const val WHATSAPP_NUMBER = "201150403775"   // E.164 without the +
+        private const val WHATSAPP_NUMBER = "971541573878"   // E.164 without the +
         private const val SUPPORT_EMAIL   = "androidchat2026@gmail.com"
     }
 

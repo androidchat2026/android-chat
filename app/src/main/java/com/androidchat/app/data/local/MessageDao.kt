@@ -29,6 +29,37 @@ interface MessageDao {
     @Query("UPDATE messages SET isRead = 1 WHERE conversationId = :conversationId AND isRead = 0")
     suspend fun markAllRead(conversationId: String)
 
+    /** IDs of not-yet-read messages received from other users — used to send read receipts. */
+    @Query("SELECT id FROM messages WHERE conversationId = :conversationId AND senderId != :myUid AND isRead = 0")
+    suspend fun getUnreadReceivedIds(conversationId: String, myUid: String): List<String>
+
+    /**
+     * Full-text-ish search across every stored message. Runs entirely on-device against
+     * the local Room copy — no Firestore reads, so searching costs nothing.
+     * SYSTEM notices are excluded; they aren't things a user is looking for.
+     */
+    @Query(
+        """
+        SELECT * FROM messages
+        WHERE type = 'TEXT' AND text LIKE '%' || :query || '%'
+        ORDER BY timestamp DESC
+        LIMIT 200
+        """
+    )
+    suspend fun searchMessages(query: String): List<MessageEntity>
+
+    /** Same search, scoped to one conversation. */
+    @Query(
+        """
+        SELECT * FROM messages
+        WHERE conversationId = :conversationId
+          AND type = 'TEXT' AND text LIKE '%' || :query || '%'
+        ORDER BY timestamp DESC
+        LIMIT 200
+        """
+    )
+    suspend fun searchMessagesInConversation(conversationId: String, query: String): List<MessageEntity>
+
     @Delete
     suspend fun delete(message: MessageEntity)
 

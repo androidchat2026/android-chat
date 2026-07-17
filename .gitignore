@@ -19,6 +19,7 @@ app/src/main/java/com/androidchat/app/BuildConfig.java
 *.jks
 *.keystore
 release.properties
+keystore.properties
 
 # Firebase — do NOT commit real credentials
 # app/google-services.json   <-- add to gitignore if storing sensitive data

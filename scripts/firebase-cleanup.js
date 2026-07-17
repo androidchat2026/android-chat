@@ -21,6 +21,7 @@
  * is a no-op but kept in case the project is later upgraded to Blaze.
  */
 const admin = require('firebase-admin');
+const crypto = require('crypto');
 
 const projectId = process.env.FIREBASE_PROJECT_ID;
 const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
@@ -80,6 +81,100 @@ async function cleanupFirestoreMessages() {
   return consumedDeleted + staleDeleted;
 }
 
+async function cleanupGroupMessages() {
+  console.log('--- Cleaning group messages ---');
+
+  // listDocuments() includes "virtual" parents that only exist because they
+  // have a messages subcollection — exactly what we need to find orphans.
+  const groupRefs = await db.collection('groupMessages').listDocuments();
+  let orphanedDeleted = 0;
+  let oldDeleted = 0;
+
+  for (const groupRef of groupRefs) {
+    const groupId = groupRef.id;
+    const groupSnap = await db.collection('groups').doc(groupId).get();
+    const messagesQuery = db.collection('groupMessages').doc(groupId)
+      .collection('messages').limit(500);
+
+    if (!groupSnap.exists) {
+      // Group was deleted — purge its entire message history
+      const n = await deleteInBatches(messagesQuery);
+      orphanedDeleted += n;
+      if (n > 0) console.log(`  Purged ${n} messages of deleted group ${groupId}`);
+    } else {
+      // Group alive — delete messages older than 8 days. Clients only ever
+      // sync the last 7 days, so nothing newer than that window is lost.
+      const cutoff = NOW - 8 * 24 * 60 * 60 * 1000;
+      const oldQuery = db.collection('groupMessages').doc(groupId)
+        .collection('messages').where('timestamp', '<', cutoff).limit(500);
+      oldDeleted += await deleteInBatches(oldQuery);
+    }
+  }
+
+  console.log(`Deleted ${orphanedDeleted} orphaned + ${oldDeleted} expired group message docs`);
+  return orphanedDeleted + oldDeleted;
+}
+
+/**
+ * Privacy backfill for user documents — PHASE 1 (additive) by default.
+ *
+ * The users collection is readable by every signed-in user (needed for search and the
+ * People list), so it should not carry private data. Older accounts still store a
+ * plaintext `email` and an `fcmToken`.
+ *
+ * This runs in two phases because the app is LIVE and older installs are still out
+ * there:
+ *
+ *   Phase 1 (default): add `emailHash`, and remove `fcmToken` (already dead — nothing
+ *     reads it in any shipped version, so dropping it breaks nothing).
+ *     `email` is KEPT: app versions <= 7 still search with whereEqualTo('email', ...),
+ *     and deleting it would silently break user-search for everyone who hasn't updated.
+ *
+ *   Phase 2: once Play shows a negligible share of installs below versionCode 8, run
+ *     with REMOVE_LEGACY_EMAIL=true to strip the plaintext addresses. v1.6+ searches by
+ *     emailHash, so those clients are unaffected.
+ *
+ * Safe to run repeatedly.
+ */
+const REMOVE_LEGACY_EMAIL = process.env.REMOVE_LEGACY_EMAIL === 'true';
+
+async function backfillUserPrivacy() {
+  console.log(`--- Backfilling user privacy fields (phase ${REMOVE_LEGACY_EMAIL ? 2 : 1}) ---`);
+
+  const users = await db.collection('users').get();
+  let updated = 0;
+
+  for (const doc of users.docs) {
+    const data = doc.data();
+    const hasLegacyEmail = typeof data.email === 'string';
+    const hasToken = data.fcmToken !== undefined;
+    const needsHash = hasLegacyEmail && !data.emailHash;
+    const dropEmail = hasLegacyEmail && REMOVE_LEGACY_EMAIL;
+    if (!needsHash && !hasToken && !dropEmail) continue;
+
+    const patch = {};
+    // Always add the hash before the address can ever be removed, so a user is never
+    // unfindable in between the two phases.
+    if (needsHash) {
+      patch.emailHash = crypto
+        .createHash('sha256')
+        .update(data.email.trim().toLowerCase())
+        .digest('hex');
+    }
+    if (hasToken) patch.fcmToken = admin.firestore.FieldValue.delete();
+    if (dropEmail) patch.email = admin.firestore.FieldValue.delete();
+
+    await doc.ref.update(patch);
+    updated++;
+  }
+
+  console.log(
+    `Backfilled ${updated} user docs (emailHash added, fcmToken removed` +
+    `${REMOVE_LEGACY_EMAIL ? ', legacy email removed' : ', legacy email KEPT for old clients'})`
+  );
+  return updated;
+}
+
 async function cleanupStorageVoiceNotes() {
   console.log('--- Cleaning Storage voice_notes/ ---');
 
@@ -113,10 +208,14 @@ async function main() {
 
   try {
     const firestoreDeleted = await cleanupFirestoreMessages();
+    const groupDeleted = await cleanupGroupMessages();
+    const usersBackfilled = await backfillUserPrivacy();
     const storageDeleted = await cleanupStorageVoiceNotes();
 
     console.log('\n=== Cleanup summary ===');
     console.log(`  Firestore docs deleted: ${firestoreDeleted}`);
+    console.log(`  Group message docs deleted: ${groupDeleted}`);
+    console.log(`  User docs privacy-backfilled: ${usersBackfilled}`);
     console.log(`  Storage blobs deleted:  ${storageDeleted}`);
     console.log(`Finished at ${new Date().toISOString()}`);
   } catch (err) {

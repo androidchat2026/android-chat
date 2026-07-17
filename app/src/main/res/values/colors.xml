@@ -1,18 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#1E88E5</color>
-    <color name="primary_dark">#1565C0</color>
-    <color name="accent">#00BCD4</color>
-    <color name="background">#F5F5F5</color>
+    <!-- Serene Teal palette — calm, professional, harmonizes with the blue read-ticks -->
+    <color name="primary">#1AA090</color>
+    <color name="primary_dark">#0E6B60</color>
+    <color name="accent">#1AA090</color>
+    <color name="background">#F5F8F7</color>
     <color name="surface">#FFFFFF</color>
-    <color name="bubble_sent">#DCF8C6</color>
+    <color name="bubble_sent">#D4EFEA</color>
     <color name="bubble_received">#FFFFFF</color>
-    <color name="text_primary">#212121</color>
-    <color name="text_secondary">#757575</color>
-    <color name="text_hint">#BDBDBD</color>
-    <color name="unread_badge">#F44336</color>
-    <color name="voice_progress">#1E88E5</color>
+    <color name="text_primary">#1A1A1A</color>
+    <color name="text_secondary">#555555</color>
+    <color name="text_hint">#AAAAAA</color>
+    <color name="unread_badge">#1AA090</color>
+    <color name="voice_progress">#1AA090</color>
     <color name="divider">#E0E0E0</color>
     <color name="black">#000000</color>
     <color name="white">#FFFFFF</color>
+    <!-- Semantic colors — distinct from the brand so states read clearly -->
+    <color name="error">#E53935</color>
+    <color name="online">#25B36B</color>
+    <!-- Message status ticks -->
+    <color name="tick_gray">#8A8A8A</color>
+    <color name="tick_blue">#34B7F1</color>
 </resources>

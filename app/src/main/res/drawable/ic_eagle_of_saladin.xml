@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Eagle of Saladin — national emblem of Egypt -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="100dp"
+    android:viewportWidth="120"
+    android:viewportHeight="100">
+
+    <!-- ── Left Wing (upper feathers) ── -->
+    <path
+        android:fillColor="#C09A2F"
+        android:pathData="M 54,44 C 42,36 22,30 2,24 C 16,34 36,40 52,48 Z" />
+    <!-- Left wing lower band -->
+    <path
+        android:fillColor="#A07820"
+        android:pathData="M 52,48 C 36,46 16,50 2,54 C 16,54 36,52 52,55 Z" />
+    <!-- Left wing tip feathers -->
+    <path
+        android:fillColor="#C09A2F"
+        android:pathData="M 2,24 L 0,18 L 6,26 Z
+                          M 2,24 L 4,16 L 8,26 Z
+                          M 2,24 L 8,18 L 10,28 Z" />
+
+    <!-- ── Right Wing (upper feathers) ── -->
+    <path
+        android:fillColor="#C09A2F"
+        android:pathData="M 66,44 C 78,36 98,30 118,24 C 104,34 84,40 68,48 Z" />
+    <!-- Right wing lower band -->
+    <path
+        android:fillColor="#A07820"
+        android:pathData="M 68,48 C 84,46 104,50 118,54 C 104,54 84,52 68,55 Z" />
+    <!-- Right wing tip feathers -->
+    <path
+        android:fillColor="#C09A2F"
+        android:pathData="M 118,24 L 120,18 L 114,26 Z
+                          M 118,24 L 116,16 L 112,26 Z
+                          M 118,24 L 112,18 L 110,28 Z" />
+
+    <!-- ── Body ── -->
+    <path
+        android:fillColor="#C09A2F"
+        android:pathData="M 52,48 C 50,52 50,72 52,78 C 56,82 64,82 68,78 C 70,72 70,52 68,48 Z" />
+
+    <!-- ── Egyptian Flag Shield on chest ── -->
+    <!-- Red stripe -->
+    <path
+        android:fillColor="#CE1126"
+        android:pathData="M 54,52 L 66,52 L 66,59 L 54,59 Z" />
+    <!-- White stripe -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 54,59 L 66,59 L 66,66 L 54,66 Z" />
+    <!-- Black stripe -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M 54,66 L 66,66 L 66,73 L 54,73 Z" />
+    <!-- Shield border -->
+    <path
+        android:strokeColor="#8B6914"
+        android:strokeWidth="0.8"
+        android:fillColor="#00000000"
+        android:pathData="M 54,52 L 66,52 L 66,73 L 54,73 Z" />
+
+    <!-- ── Head ── -->
+    <path
+        android:fillColor="#C09A2F"
+        android:pathData="M 60,22 m -10,0 a 10,10 0 1,0 20,0 a 10,10 0 1,0 -20,0 Z" />
+
+    <!-- ── Beak (facing right) ── -->
+    <path
+        android:fillColor="#8B6914"
+        android:pathData="M 68,22 L 74,25 L 68,28 Z" />
+
+    <!-- ── Eye ── -->
+    <path
+        android:fillColor="#1A1A1A"
+        android:pathData="M 65,21 m -2,0 a 2,2 0 1,0 4,0 a 2,2 0 1,0 -4,0 Z" />
+
+    <!-- ── Neck connector ── -->
+    <path
+        android:fillColor="#C09A2F"
+        android:pathData="M 55,30 L 65,30 L 67,44 L 53,44 Z" />
+
+    <!-- ── Left talon ── -->
+    <path
+        android:strokeColor="#8B6914"
+        android:strokeWidth="1.5"
+        android:fillColor="#00000000"
+        android:pathData="M 53,78 L 48,86 M 53,78 L 51,88 M 53,78 L 55,88" />
+
+    <!-- ── Right talon ── -->
+    <path
+        android:strokeColor="#8B6914"
+        android:strokeWidth="1.5"
+        android:fillColor="#00000000"
+        android:pathData="M 67,78 L 72,86 M 67,78 L 69,88 M 67,78 L 65,88" />
+
+    <!-- ── Scroll at base ── -->
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M 40,90 C 40,94 80,94 80,90 C 80,88 40,88 40,90 Z" />
+    <path
+        android:fillColor="#C09A2F"
+        android:pathData="M 40,90 L 80,90 L 80,93 L 40,93 Z" />
+
+</vector>

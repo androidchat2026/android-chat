@@ -7,10 +7,10 @@
     "cleanup": "node firebase-cleanup.js",
     "test": "echo \"No tests\" && exit 0"
   },
-  "dependencies": {
-    "firebase-admin": "^12.0.0"
-  },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "firebase-admin": "^14.0.0"
   }
 }

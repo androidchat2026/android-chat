@@ -10,9 +10,6 @@ object Constants {
     /** Banner shown at the bottom of the Chat screen */
     const val ADMOB_BANNER_CHAT = "ca-app-pub-4231032317737732/1480682750"
 
-    /** Interstitial shown once on cold app launch (after login) */
-    const val ADMOB_INTERSTITIAL_APP_OPEN = "ca-app-pub-4231032317737732/4388093292"
-
     // ── Firebase collections ──────────────────────────────────────────────────
     const val COLLECTION_USERS = "users"
     const val COLLECTION_MESSAGES = "messages"
@@ -20,4 +17,8 @@ object Constants {
     // ── Notification channels ─────────────────────────────────────────────────
     const val CHANNEL_ID_MESSAGES = "chat_messages"
     const val CHANNEL_NAME_MESSAGES = "New Messages"
+
+    // NOTE: the FCM legacy server-key push path was removed — the legacy API was
+    // shut down by Google in 2024, and a server key must never ship inside an APK.
+    // Message delivery is handled by MessageListenerService's Firestore listeners.
 }

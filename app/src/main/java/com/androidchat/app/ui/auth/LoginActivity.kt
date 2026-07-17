@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import com.androidchat.app.databinding.ActivityLoginBinding
 import com.androidchat.app.ui.conversations.ConversationsActivity
@@ -20,6 +21,7 @@ class LoginActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -56,7 +58,21 @@ class LoginActivity : AppCompatActivity() {
                 startActivity(Intent(this@LoginActivity, ConversationsActivity::class.java))
                 finishAffinity()
             } catch (e: Exception) {
-                toast(e.message ?: "Login failed", long = true)
+                val msg = e.message ?: ""
+                if (msg.contains("INVALID_LOGIN_CREDENTIALS") || msg.contains("credential is incorrect") || msg.contains("password is invalid")) {
+                    AlertDialog.Builder(this@LoginActivity)
+                        .setTitle("Incorrect Password")
+                        .setMessage("The email or password you entered is wrong.\n\nWould you like to reset your password?")
+                        .setPositiveButton("Reset Password") { _, _ ->
+                            val em = binding.etEmail.text.toString().trim()
+                            if (em.isNotEmpty()) sendPasswordReset(em)
+                            else showForgotPasswordDialog()
+                        }
+                        .setNegativeButton("Try Again", null)
+                        .show()
+                } else {
+                    toast(msg.ifEmpty { "Login failed" }, long = true)
+                }
             } finally {
                 setLoading(false)
             }

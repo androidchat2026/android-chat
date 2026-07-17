@@ -2,19 +2,29 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
     id 'com.google.gms.google-services'
+    id 'com.google.firebase.crashlytics'
     id 'kotlin-kapt'
+}
+
+// Load signing credentials from a git-ignored properties file instead of hardcoding
+// them in this committed build script. Falls back to empty so a fresh checkout still
+// configures (a release build then fails clearly at signing rather than leaking secrets).
+def keystorePropsFile = rootProject.file("keystore.properties")
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
 }
 
 android {
     namespace 'com.androidchat.app'
-    compileSdk 34
+    compileSdk 35
 
     defaultConfig {
         applicationId "com.androidchat.app"
         minSdk 21
-        targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        targetSdk 35
+        versionCode 9
+        versionName "1.7"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
@@ -22,10 +32,21 @@ android {
         manifestPlaceholders = [admobAppId: "ca-app-pub-4231032317737732~6697350419"]
     }
 
+    signingConfigs {
+        release {
+            storeFile file(keystoreProps.getProperty('storeFile', 'androidchat-release.jks'))
+            storePassword keystoreProps.getProperty('storePassword', '')
+            keyAlias keystoreProps.getProperty('keyAlias', '')
+            keyPassword keystoreProps.getProperty('keyPassword', '')
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
         }
     }
 
@@ -68,6 +89,10 @@ dependencies {
     implementation 'com.google.firebase:firebase-auth-ktx'
     implementation 'com.google.firebase:firebase-firestore-ktx'
     implementation 'com.google.firebase:firebase-messaging-ktx'
+    implementation 'com.google.firebase:firebase-crashlytics-ktx'
+    // App Check (Play Integrity) — proves requests come from the genuine app, so bots
+    // and scripts can't drain the shared free-tier quota. Free, no billing required.
+    implementation 'com.google.firebase:firebase-appcheck-playintegrity'
     // firebase-storage removed: voice notes are base64-encoded in Firestore (free Spark tier)
 
     // Media — voice note recording & playback
@@ -80,6 +105,8 @@ dependencies {
 
     // Google AdMob
     implementation 'com.google.android.gms:play-services-ads:23.0.0'
+    // User Messaging Platform — GDPR/consent form required by AdMob for EU users
+    implementation 'com.google.android.ump:user-messaging-platform:2.2.0'
 
     // Emoji support
     implementation 'androidx.emoji2:emoji2:1.4.0'
@@ -88,8 +115,13 @@ dependencies {
     // CircleImageView for avatars
     implementation 'de.hdodenhof:circleimageview:3.1.0'
 
+    // Fingerprint / device-credential app lock
+    implementation 'androidx.biometric:biometric:1.1.0'
+
     // Testing
     testImplementation 'junit:junit:4.13.2'
+    // Robolectric lets unit tests use android.util.Base64 etc. on the JVM
+    testImplementation 'org.robolectric:robolectric:4.11.1'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
 }
