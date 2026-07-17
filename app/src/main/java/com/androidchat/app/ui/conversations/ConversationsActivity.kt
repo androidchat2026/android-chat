@@ -42,6 +42,7 @@ import com.google.android.gms.ads.AdView
 import androidx.appcompat.app.AppCompatDelegate
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 class ConversationsActivity : AppCompatActivity() {
 
@@ -79,10 +80,16 @@ class ConversationsActivity : AppCompatActivity() {
         startMessageListenerService()
         showFirstRunNoticeIfNeeded()
 
-        // Fetch my name
+        // Fetch my name + register this device for push notifications
         lifecycleScope.launch {
             val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@launch
             myDisplayName = firebase.getUserProfile(uid)?.get("displayName") as? String ?: ""
+            // Store the FCM token privately so the push relay can reach this device.
+            runCatching {
+                val token = com.google.firebase.messaging.FirebaseMessaging.getInstance()
+                    .token.await()
+                firebase.saveFcmToken(uid, token)
+            }
         }
 
         // Chats tab (DMs only)

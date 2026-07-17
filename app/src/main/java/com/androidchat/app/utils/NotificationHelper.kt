@@ -42,6 +42,9 @@ object NotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
 
-        manager.notify(System.currentTimeMillis().toInt(), notification)
+        // Stable id per sender: a push-relay notification and the Firestore listener's
+        // own notification for the same message then collapse into one instead of
+        // appearing twice.
+        manager.notify(senderName.hashCode(), notification)
     }
 }

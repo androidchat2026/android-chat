@@ -1,64 +1,63 @@
 package com.androidchat.app.service
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
-import android.content.Context
-import android.content.Intent
-import android.os.Build
-import androidx.core.app.NotificationCompat
-import com.androidchat.app.R
-import com.androidchat.app.ui.conversations.ConversationsActivity
-import com.androidchat.app.utils.Constants
+import com.androidchat.app.data.local.AppDatabase
+import com.androidchat.app.utils.ActiveChat
+import com.androidchat.app.utils.NotificationHelper
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.tasks.await
 
 class ChatFirebaseMessagingService : FirebaseMessagingService() {
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Push sent by the Cloudflare relay (worker/fcm-relay.js) when someone messages
+     * this user. Data-only payload: senderUid, senderName, preview — never message
+     * content. The actual (encrypted) message is fetched from Firestore by the
+     * listener as usual; this push just wakes the phone and shows the notification.
+     */
     override fun onMessageReceived(message: RemoteMessage) {
+        val senderUid = message.data["senderUid"]
         val title = message.notification?.title ?: message.data["senderName"] ?: "New message"
         val body = message.notification?.body ?: message.data["preview"] ?: "You have a new message"
-        showNotification(title, body)
+
+        // Stay silent for a chat the user muted or is currently looking at.
+        // (FCM delivers on a background thread, so blocking briefly is fine.)
+        if (senderUid != null) {
+            val suppressed = runBlocking {
+                runCatching {
+                    val dao = AppDatabase.getInstance(applicationContext).conversationDao()
+                    val conv = dao.getConversationWithUser(senderUid) ?: return@runCatching false
+                    conv.id == ActiveChat.conversationId || dao.isMuted(conv.id) == true
+                }.getOrDefault(false)
+            }
+            if (suppressed) return
+        }
+        NotificationHelper.showMessageNotification(applicationContext, title, body)
     }
 
+    /**
+     * FCM rotates the device token occasionally. Store it in the user's PRIVATE
+     * subcollection (users/{uid}/private/fcm) — owner-only under security rules;
+     * the push relay reads it with admin credentials. Never on the public user doc.
+     */
     override fun onNewToken(token: String) {
-        // Intentionally not stored. The legacy FCM push path was removed, so the token
-        // has no consumer, and the user document is readable by every signed-in user —
-        // publishing a push token there is a privacy/abuse risk for no benefit.
-        // Delivery is handled by MessageListenerService's Firestore listeners.
-    }
-
-    private fun showNotification(title: String, body: String) {
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                Constants.CHANNEL_ID_MESSAGES,
-                Constants.CHANNEL_NAME_MESSAGES,
-                NotificationManager.IMPORTANCE_HIGH
-            )
-            manager.createNotificationChannel(channel)
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        scope.launch {
+            runCatching {
+                FirebaseFirestore.getInstance().collection("users").document(uid)
+                    .collection("private").document("fcm")
+                    .set(mapOf("token" to token, "updatedAt" to System.currentTimeMillis()))
+                    .await()
+            }
         }
-
-        val intent = Intent(this, ConversationsActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            this, 0, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(this, Constants.CHANNEL_ID_MESSAGES)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .build()
-
-        manager.notify(System.currentTimeMillis().toInt(), notification)
     }
 }

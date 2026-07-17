@@ -326,6 +326,48 @@ class FirebaseRepository {
     suspend fun getFcmToken(uid: String): String? =
         db.collection("users").document(uid).get().await().getString("fcmToken")
 
+    // ── Push relay ────────────────────────────────────────────────────────────
+
+    /**
+     * Stores this device's FCM token in the user's PRIVATE subcollection — readable
+     * only by the owner (and the push relay, which uses admin credentials). Never
+     * store it on the public user document: every signed-in user can read that.
+     */
+    suspend fun saveFcmToken(uid: String, token: String) {
+        db.collection("users").document(uid)
+            .collection("private").document("fcm")
+            .set(mapOf("token" to token, "updatedAt" to System.currentTimeMillis())).await()
+    }
+
+    /**
+     * Asks the Cloudflare relay to send a push notification to [recipientUid].
+     * Authenticated with the sender's Firebase ID token; the relay rejects anyone
+     * who isn't a signed-in user of this project. Failures are the caller's to
+     * swallow — a missed push must never fail the message send itself.
+     */
+    suspend fun notifyRecipient(recipientUid: String, senderName: String, preview: String) {
+        val idToken = auth.currentUser?.getIdToken(false)?.await()?.token ?: return
+        val conn = java.net.URL(com.androidchat.app.utils.Constants.PUSH_RELAY_URL)
+            .openConnection() as java.net.HttpURLConnection
+        try {
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 5000
+            conn.readTimeout = 5000
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.setRequestProperty("Authorization", "Bearer $idToken")
+            val body = org.json.JSONObject()
+                .put("recipientUid", recipientUid)
+                .put("senderName", senderName)
+                .put("preview", preview)
+                .toString()
+            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            conn.responseCode // force the request; response body is irrelevant
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     // ── All users (People directory) ──────────────────────────────────────────
 
     /**

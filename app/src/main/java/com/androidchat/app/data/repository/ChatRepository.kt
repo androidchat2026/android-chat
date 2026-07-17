@@ -35,6 +35,10 @@ class ChatRepository(private val context: Context) {
     /** groupId → group name, to avoid a Firestore read on every incoming group message. */
     private val groupNameCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
+    /** Fire-and-forget scope for push-relay calls — they must never delay or fail a send. */
+    private val notifyScope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    @Volatile private var cachedMyName: String? = null
+
     val currentUserId get() = firebase.currentUserId
 
     // ── Conversations ─────────────────────────────────────────────────────────
@@ -177,6 +181,7 @@ class ChatRepository(private val context: Context) {
         ))
         db.messageDao().updateStatus(id, MessageStatus.SENT)
         updateConversationLastMessage(conversationId, text, MessageType.TEXT)
+        pushNotifyDm(recipientId, "New message")
     }
 
     suspend fun sendVoiceNote(conversationId: String, recipientId: String, localFile: File, durationMs: Long) {
@@ -192,6 +197,7 @@ class ChatRepository(private val context: Context) {
         firebase.sendVoiceMessage(id, localFile, recipientId, durationMs)
         db.messageDao().updateStatus(id, MessageStatus.SENT)
         updateConversationLastMessage(conversationId, "🎤 Voice note", MessageType.VOICE)
+        pushNotifyDm(recipientId, "🎤 Voice note")
     }
 
     suspend fun sendImageMessage(conversationId: String, recipientId: String, imageBase64: String) {
@@ -207,6 +213,7 @@ class ChatRepository(private val context: Context) {
         firebase.sendImageMessage(id, imageBase64, recipientId)
         db.messageDao().updateStatus(id, MessageStatus.SENT)
         updateConversationLastMessage(conversationId, "📷 Photo", MessageType.IMAGE)
+        pushNotifyDm(recipientId, "📷 Photo")
     }
 
     suspend fun sendGroupImageMessage(conversationId: String, groupId: String, imageBase64: String, myName: String) {
@@ -222,6 +229,7 @@ class ChatRepository(private val context: Context) {
         firebase.sendGroupImageMessage(groupId, id, myName, imageBase64)
         db.messageDao().updateStatus(id, MessageStatus.SENT)
         updateConversationLastMessage(conversationId, "📷 Photo", MessageType.IMAGE)
+        pushNotifyGroup(groupId, myName, "📷 Photo")
     }
 
     /**
@@ -267,6 +275,7 @@ class ChatRepository(private val context: Context) {
         )
         db.messageDao().updateStatus(id, MessageStatus.SENT)
         updateConversationLastMessage(conversationId, text, MessageType.TEXT)
+        pushNotifyGroup(groupId, myName, "New message")
     }
 
     suspend fun sendGroupVoiceNote(conversationId: String, groupId: String, localFile: File, durationMs: Long, myName: String) {
@@ -288,6 +297,7 @@ class ChatRepository(private val context: Context) {
         firebase.sendGroupMessage(groupId, id, myName, "voice", null, base64, durationMs)
         db.messageDao().updateStatus(id, MessageStatus.SENT)
         updateConversationLastMessage(conversationId, "🎤 Voice note", MessageType.VOICE)
+        pushNotifyGroup(groupId, myName, "🎤 Voice note")
     }
 
     // ── Incoming DM listener ──────────────────────────────────────────────────
@@ -688,6 +698,44 @@ class ChatRepository(private val context: Context) {
             if (!ok) return false
         }
         return true
+    }
+
+    /** My display name for push notifications — one Firestore read per process, then cached. */
+    private suspend fun myDisplayName(): String {
+        cachedMyName?.let { return it }
+        val uid = currentUserId ?: return "Someone"
+        val name = runCatching {
+            firebase.getUserProfile(uid)?.get("displayName") as? String
+        }.getOrNull()
+        if (name != null) cachedMyName = name
+        return name ?: "Someone"
+    }
+
+    /**
+     * Wakes the recipient's phone via the push relay. Content stays out of the push —
+     * only the sender's name and a generic preview travel through it; the device
+     * fetches the actual (encrypted) message from Firestore as usual.
+     */
+    private fun pushNotifyDm(recipientId: String, preview: String) {
+        notifyScope.launch {
+            runCatching { firebase.notifyRecipient(recipientId, myDisplayName(), preview) }
+        }
+    }
+
+    /** Push-notifies every other member of a group. One group read + one relay call per member. */
+    private fun pushNotifyGroup(groupId: String, senderName: String, preview: String) {
+        notifyScope.launch {
+            runCatching {
+                val data = firebase.getGroup(groupId) ?: return@launch
+                val groupName = data["name"] as? String ?: "Group"
+                @Suppress("UNCHECKED_CAST")
+                val members = data["members"] as? List<String> ?: return@launch
+                val me = currentUserId
+                members.filter { it != me }.forEach { uid ->
+                    runCatching { firebase.notifyRecipient(uid, groupName, "$senderName: $preview") }
+                }
+            }
+        }
     }
 
     /**
