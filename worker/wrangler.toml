@@ -1,0 +1,10 @@
+name = "androidchat-fcm-relay"
+main = "fcm-relay.js"
+compatibility_date = "2026-07-01"
+
+[vars]
+PROJECT_ID = "android-chat-1ea9b"
+
+# Secret (set once, never committed):
+#   npx wrangler secret put SERVICE_ACCOUNT_JSON
+# then paste the full JSON of the Firebase service-account key.
