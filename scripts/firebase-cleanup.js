@@ -20,7 +20,10 @@
  * immediately after the recipient decodes them. The Storage cleanup section below
  * is a no-op but kept in case the project is later upgraded to Blaze.
  */
-const admin = require('firebase-admin');
+// firebase-admin v13+ removed the old admin.credential / admin.firestore() API — use the modular entry points.
+const { initializeApp, cert } = require('firebase-admin/app');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getStorage } = require('firebase-admin/storage');
 const crypto = require('crypto');
 
 const projectId = process.env.FIREBASE_PROJECT_ID;
@@ -31,13 +34,13 @@ if (!projectId || !serviceAccountKey) {
   process.exit(1);
 }
 
-admin.initializeApp({
-  credential: admin.credential.cert(JSON.parse(serviceAccountKey)),
+initializeApp({
+  credential: cert(JSON.parse(serviceAccountKey)),
   storageBucket: `${projectId}.appspot.com`,
 });
 
-const db = admin.firestore();
-const bucket = admin.storage().bucket();
+const db = getFirestore();
+const bucket = getStorage().bucket();
 
 const NOW = Date.now();
 const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
@@ -161,8 +164,8 @@ async function backfillUserPrivacy() {
         .update(data.email.trim().toLowerCase())
         .digest('hex');
     }
-    if (hasToken) patch.fcmToken = admin.firestore.FieldValue.delete();
-    if (dropEmail) patch.email = admin.firestore.FieldValue.delete();
+    if (hasToken) patch.fcmToken = FieldValue.delete();
+    if (dropEmail) patch.email = FieldValue.delete();
 
     await doc.ref.update(patch);
     updated++;
@@ -179,7 +182,14 @@ async function cleanupStorageVoiceNotes() {
   console.log('--- Cleaning Storage voice_notes/ ---');
 
   const cutoffDate = new Date(NOW - TWENTY_FOUR_HOURS);
-  const [files] = await bucket.getFiles({ prefix: 'voice_notes/' });
+  let files;
+  try {
+    [files] = await bucket.getFiles({ prefix: 'voice_notes/' });
+  } catch (err) {
+    // Spark plan: there is no Storage bucket. Nothing to clean, so skip instead of failing the job.
+    console.log(`Storage not available (${err.message}) — skipped`);
+    return 0;
+  }
 
   let deleted = 0;
   const deletePromises = files
