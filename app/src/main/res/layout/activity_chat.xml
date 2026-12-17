@@ -141,7 +141,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Attach photo"
                 android:src="@android:drawable/ic_menu_gallery"
-                android:tint="@color/text_secondary" />
+                app:tint="@color/text_secondary" />
 
             <!-- Send text button -->
             <com.google.android.material.button.MaterialButton
@@ -235,7 +235,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Cancel recording"
                 android:src="@android:drawable/ic_delete"
-                android:tint="@color/error" />
+                app:tint="@color/error" />
 
             <!-- Timer -->
             <Chronometer
